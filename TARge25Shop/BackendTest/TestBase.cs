@@ -33,13 +33,19 @@ public abstract class TestBase : IDisposable
 
      private void SetUpServices(ServiceCollection services)
     {
+        services.AddScoped<IRealEstateServices, RealEstateServices>();
         services.AddScoped<IFileServices, FileServices>();
         services.AddScoped<IKindergartenServiceInterface, KindergartenServices>();
+        services.AddScoped<IHostEnvironment, MockIHostEnvironment>();
+        
         services.AddDbContext<TARge25ShopContext>(options =>
-            options.UseInMemoryDatabase(Guid.NewGuid().ToString())
+            {
+                options.UseInMemoryDatabase(Guid.NewGuid().ToString());
+                options.ConfigureWarnings(builder => builder.Ignore(
+                    InMemoryEventId.TransactionIgnoredWarning));
+            }
         );
         
-        services.AddScoped<IHostEnvironment, MockIHostEnvironment>();
         RegisterMacros(services);
     }
     
@@ -122,5 +128,26 @@ public abstract class TestBase : IDisposable
             CreatedAt = existing.CreatedAt,
             UpdatedAt = DateTime.Now
         };
+    }
+
+    protected async Task<RealEstate> SeedRealEstateAsync(
+        Guid? id = null,
+        string location = "SeedLocation",
+        string buildingType = "Mill")
+    {
+        var realEstate = new RealEstate
+        {
+            Id = id ?? Guid.NewGuid(),
+            Location = location,
+            BuildingType = buildingType,
+            CreatedAt = DateTime.Now,
+            ModifiedAt = DateTime.Now
+        };
+
+        DbContext.RealEstates.Add(realEstate);
+        await DbContext.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
+
+        return realEstate;
     }
 }

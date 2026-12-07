@@ -21,6 +21,9 @@ namespace TARge25Shop.ApplicationServices.Services
 
         public async Task<RealEstate> Create(RealEstateDto dto)
         {
+            if (string.IsNullOrWhiteSpace(dto.Location) || string.IsNullOrWhiteSpace(dto.BuildingType))
+                return null;
+            
             var realEstate = new RealEstate();
 
             realEstate.Id = Guid.NewGuid();
@@ -31,14 +34,25 @@ namespace TARge25Shop.ApplicationServices.Services
             realEstate.CreatedAt = DateTime.Now;
             realEstate.ModifiedAt = DateTime.Now;
 
-            _dbContext.RealEstates.Add(realEstate);
-            await _dbContext.SaveChangesAsync();
-
-            return realEstate;
+            try
+            {
+                _dbContext.RealEstates.Add(realEstate);
+                await _dbContext.SaveChangesAsync();
+                
+                return realEstate;
+            }
+            catch (ArgumentException e)
+            {
+                Console.WriteLine($"Error saving new real estate: {e.Message}");
+                return null;
+            }
         }
 
         public async Task<RealEstate> Update(RealEstateDto dto)
         {
+            if (string.IsNullOrWhiteSpace(dto.Location) || string.IsNullOrWhiteSpace(dto.BuildingType))
+                return null;
+
             var realEstate = new RealEstate();
 
             realEstate.Id = dto.Id;
@@ -49,10 +63,18 @@ namespace TARge25Shop.ApplicationServices.Services
             realEstate.CreatedAt = dto.CreatedAt;
             realEstate.ModifiedAt = DateTime.Now;
 
-            _dbContext.RealEstates.Update(realEstate);
-            await _dbContext.SaveChangesAsync();
+            try
+            {
+                _dbContext.RealEstates.Update(realEstate);
+                await _dbContext.SaveChangesAsync();
 
-            return realEstate;
+                return realEstate;
+            }
+            catch (ArgumentException e)
+            {
+                Console.WriteLine($"Error updating new real estate: {e.Message}");
+                return null;
+            }
         }
 
         public async Task<RealEstate?> DetailAsync(Guid id)
@@ -64,15 +86,24 @@ namespace TARge25Shop.ApplicationServices.Services
 
         public async Task<RealEstate?> Delete(Guid id)
         {
-            var realEstate = await _dbContext.RealEstates
-                .FirstOrDefaultAsync(x => x.Id == id);
+            var result = await DetailAsync(id);
             
-            if (realEstate == null) return null;
+            if (result == null)
+                return null;
 
-            _dbContext.RealEstates.Remove(realEstate);
-            await _dbContext.SaveChangesAsync();
-
-            return realEstate;
+            try
+            {
+                _dbContext.RealEstates.Remove(result);
+                await _dbContext.SaveChangesAsync();
+                
+                return result;
+            }
+            catch (Exception e)
+            {
+                Debug.WriteLine("Exception:  " + e.Message);
+                return null;
+            }
+            
         }
     }
 }
