@@ -39,4 +39,17 @@
             </div>
         </form>
     </div>
+    
+    <div class="col-md-6">
+        <h1>Login with existing social media account</h1>
+        <hr />
+
+        <form asp-controller="Account" asp-action="ExternalLogin" asp-route-returnUrl="@Context.Request.Query["ReturnUrl"]" method="post">
+            <div>
+                <button type="submit" class="btn btn-primary" name="provider" value="Google">
+                    Google
+                </button>
+            </div>
+        </form>
+    </div>
 </div>

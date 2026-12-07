@@ -1,6 +1,6 @@
 ﻿@using Microsoft.AspNetCore.Identity
-@inject SignInManager<TARge25Shop.Core.Domain.Account.ApplicationUser> signInManager
-@inject UserManager<TARge25Shop.Core.Domain.Account.ApplicationUser> userManager
+@inject SignInManager<TARge25Shop.Core.Domain.Account.ApplicationUser> SignInManager
+@inject UserManager<TARge25Shop.Core.Domain.Account.ApplicationUser> UserManager
 
 <!DOCTYPE html>
 <html lang="en">
@@ -48,9 +48,9 @@
                         <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                     </li>
                     
-                    @if (signInManager.IsSignedIn(User))
+                    @if (SignInManager.IsSignedIn(User))
                     {
-                        var currentUser = await userManager.GetUserAsync(User);
+                        var currentUser = await UserManager.GetUserAsync(User);
                         
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Spaceship" asp-action="Index">Spaceship</a>

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -310,6 +311,63 @@ public class AccountController : Controller
         }
 
         return View(viewModel);
+    }
+
+    [HttpPost]
+    [AllowAnonymous]
+    public IActionResult ExternalLogin(string provider, string? returnUrl)
+    {
+        var redirectUrl = Url.Action("ExternalLoginCallback", "Account", new { ReturnUrl = returnUrl });
+        var properties = _signInManager.ConfigureExternalAuthenticationProperties(provider, redirectUrl);
+        return new ChallengeResult(provider, properties);
+    }
+
+    [AllowAnonymous]
+    public async Task<IActionResult> ExternalLoginCallback(string? returnUrl, string? remoteError)
+    {
+        returnUrl = returnUrl ?? Url.Content("~/");
+
+        if (remoteError != null)
+        {
+            ModelState.AddModelError(string.Empty, $"Error from external provider: {remoteError}");
+            return View("Login");
+        }
+
+        var info = await _signInManager.GetExternalLoginInfoAsync();
+
+        if (info == null)
+            return RedirectToAction("Login");
+        
+        var result = await _signInManager.ExternalLoginSignInAsync(info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: true);
+
+        if (result.Succeeded)
+            return LocalRedirect(returnUrl);
+
+        var email = info.Principal.FindFirstValue(ClaimTypes.Email);
+
+        if (email != null)
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+
+            if (user == null) {
+                user = new ApplicationUser
+                {
+                    UserName = email,
+                    Email = email,
+                    Name = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email,
+                    EmailConfirmed = true, // Google already verified this email
+                    City = "Unknown"
+                };
+                
+                await _userManager.CreateAsync(user);
+            }
+
+            await _userManager.AddLoginAsync(user, info);
+            await _signInManager.SignInAsync(user, isPersistent: false);
+
+            return LocalRedirect(returnUrl);
+        }
+        return View("Login");
     }
 
     [HttpPost]

@@ -3,7 +3,6 @@ using TARge25Shop.ApplicationServices.Services;
 using TARge25Shop.Core;
 using TARge25Shop.Data;
 using Microsoft.EntityFrameworkCore;
-using TARge25Shop.ApplicationServices;
 using TARge25Shop.ApplicationServices.Customs;
 using TARge25Shop.Core.Domain.Account;
 using TARge25Shop.Core.ServiceInterface;
@@ -51,6 +50,16 @@ namespace TARge25Shop
                     })
                 .AddEntityFrameworkStores<ApplicationIdentityDbContext>()
                 .AddTokenProvider<DataProtectorTokenProvider<ApplicationUser>>("CustomEmailConfirmation");
+            
+            builder.Services.AddAuthentication()
+                .AddGoogle(googleOptions =>
+                {
+                    googleOptions.ClientId = builder.Configuration["Authentication:Google:ClientId"]
+                                             ?? throw new InvalidOperationException("Google ClientId not found.");
+
+                    googleOptions.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]
+                                                 ?? throw new InvalidOperationException("Google ClientSecret not found.");
+                });
             
             builder.Services.AddHttpClient("ChuckNorrisJokesApi", client =>
             {
